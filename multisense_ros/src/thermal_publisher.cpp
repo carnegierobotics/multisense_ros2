@@ -19,6 +19,7 @@
 
 #include <MultiSense/MultiSenseUtilities.hh>
 
+#include "multisense_ros/thermal_imagers.h"
 #include "multisense_ros/thermal_publisher.h"
 
 namespace multisense_ros
@@ -27,17 +28,6 @@ namespace
 {
 
 namespace thermal = multisense::secondary_application::thermal;
-
-constexpr size_t IMAGERS_PER_BANK = 2;
-constexpr size_t ENABLE_MASK_BITS_PER_BANK = 4;
-
-bool imager_enabled(const uint32_t enable_mask, const size_t imager_id)
-{
-    const size_t bank = imager_id / IMAGERS_PER_BANK;
-    const size_t bank_imager = imager_id % IMAGERS_PER_BANK;
-    const size_t mask_bit = bank * ENABLE_MASK_BITS_PER_BANK + bank_imager;
-    return (enable_mask & (1u << mask_bit)) != 0;
-}
 
 uint16_t post_processing_mask(const multisense_thermal::Params::Thermal::PostProcessing &parameters)
 {
@@ -164,7 +154,7 @@ bool populate_image(const multisense::Image &input,
 std::shared_ptr<ThermalPublisher> ThermalPublisher::create(
     rclcpp::Node *node,
     multisense::Channel &channel,
-    const size_t imager_count,
+    const HardwareRevision hardware_revision,
     const std::string &tf_prefix,
     const rclcpp::QoS &qos,
     const bool use_image_transport,
@@ -173,7 +163,7 @@ std::shared_ptr<ThermalPublisher> ThermalPublisher::create(
     TimestampFactory timestamp_factory)
 {
     auto output = std::shared_ptr<ThermalPublisher>(new ThermalPublisher(
-        node, channel, imager_count, tf_prefix, qos, use_image_transport,
+        node, channel, hardware_revision, tf_prefix, qos, use_image_transport,
         std::move(publisher_options_factory), std::move(publisher_registrar),
         std::move(timestamp_factory)));
     output->initialize();
@@ -194,7 +184,7 @@ std::shared_ptr<ThermalPublisher> ThermalPublisher::create(
 
 ThermalPublisher::ThermalPublisher(rclcpp::Node *node,
                                    multisense::Channel &channel,
-                                   const size_t imager_count,
+                                   const HardwareRevision hardware_revision,
                                    std::string tf_prefix,
                                    rclcpp::QoS qos,
                                    const bool use_image_transport,
@@ -203,13 +193,14 @@ ThermalPublisher::ThermalPublisher(rclcpp::Node *node,
                                    TimestampFactory timestamp_factory)
     : node_(node),
       channel_(channel),
+      hardware_revision_(hardware_revision),
       tf_prefix_(std::move(tf_prefix)),
       qos_(std::move(qos)),
       use_image_transport_(use_image_transport),
       publisher_options_factory_(std::move(publisher_options_factory)),
       publisher_registrar_(std::move(publisher_registrar)),
       timestamp_factory_(std::move(timestamp_factory)),
-      imagers_(imager_count)
+      imagers_(thermal_imager_count(hardware_revision))
 {
     if (!node_ || !publisher_options_factory_ || !publisher_registrar_ || !timestamp_factory_)
     {
@@ -284,7 +275,7 @@ void ThermalPublisher::initialize()
 
         for (size_t id = 0; id < imagers_.size(); ++id)
         {
-            if (imager_enabled(config.imager_enable_mask, id))
+            if (thermal_imager_enabled(hardware_revision_, config.imager_enable_mask, id))
             {
                 calibrations[id] = thermal::get_calibration(channel_, static_cast<uint8_t>(id));
             }
@@ -293,7 +284,7 @@ void ThermalPublisher::initialize()
 
     for (size_t id = 0; id < imagers_.size(); ++id)
     {
-        if (!imager_enabled(config.imager_enable_mask, id))
+        if (!thermal_imager_enabled(hardware_revision_, config.imager_enable_mask, id))
         {
             continue;
         }

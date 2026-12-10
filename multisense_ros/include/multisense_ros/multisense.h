@@ -213,8 +213,7 @@ private:
     //
     // Hardware-specific publisher and processing setup
 
-    void initialize_thermal_publisher(size_t imager_count,
-                                      const std::string &tf_prefix,
+    void initialize_thermal_publisher(const std::string &tf_prefix,
                                       const rclcpp::QoS &qos,
                                       bool use_image_transport);
     void initialize_stereo_publishers(const multisense::MultiSenseConfig &config,

@@ -12,7 +12,6 @@
 #pragma once
 
 #include <condition_variable>
-#include <cstddef>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -41,6 +40,7 @@ class ThermalPublisher : public std::enable_shared_from_this<ThermalPublisher>
 {
 public:
     using FrameGroup = multisense::secondary_application::thermal::FrameGroup;
+    using HardwareRevision = multisense::MultiSenseInfo::DeviceInfo::HardwareRevision;
     using PublisherOptionsFactory = std::function<rclcpp::PublisherOptions()>;
     using PublisherRegistrar = std::function<void(const std::shared_ptr<ImagePublisher> &)>;
     using TimestampFactory = std::function<std::optional<rclcpp::Time>(const FrameGroup &)>;
@@ -48,7 +48,7 @@ public:
     static std::shared_ptr<ThermalPublisher> create(
         rclcpp::Node *node,
         multisense::Channel &channel,
-        size_t imager_count,
+        HardwareRevision hardware_revision,
         const std::string &tf_prefix,
         const rclcpp::QoS &qos,
         bool use_image_transport,
@@ -73,7 +73,7 @@ private:
 
     ThermalPublisher(rclcpp::Node *node,
                      multisense::Channel &channel,
-                     size_t imager_count,
+                     HardwareRevision hardware_revision,
                      std::string tf_prefix,
                      rclcpp::QoS qos,
                      bool use_image_transport,
@@ -87,6 +87,7 @@ private:
 
     rclcpp::Node *node_;
     multisense::Channel &channel_;
+    HardwareRevision hardware_revision_;
     std::string tf_prefix_;
     rclcpp::QoS qos_;
     bool use_image_transport_;
