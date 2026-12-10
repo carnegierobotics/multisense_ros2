@@ -50,6 +50,7 @@
 
 #include <MultiSense/MultiSenseSerialization.hh>
 #include <MultiSense/MultiSenseUtilities.hh>
+#include <MultiSense/wire/ThermalMessage.hh>
 
 namespace lms = multisense;
 
@@ -160,6 +161,22 @@ bool is_gen2_camera(const lms::MultiSenseInfo::DeviceInfo::HardwareRevision &cam
             camera_type == lms::MultiSenseInfo::DeviceInfo::HardwareRevision::KS21 ||
             camera_type == lms::MultiSenseInfo::DeviceInfo::HardwareRevision::KS21_SILVER ||
             camera_type == lms::MultiSenseInfo::DeviceInfo::HardwareRevision::KS21i);
+}
+
+size_t thermal_imager_count(lms::MultiSenseInfo::DeviceInfo::HardwareRevision hardware_revision)
+{
+    using HardwareRevision = lms::MultiSenseInfo::DeviceInfo::HardwareRevision;
+    namespace wire = crl::multisense::details::wire;
+
+    switch (hardware_revision)
+    {
+        case HardwareRevision::STT6:
+            return wire::THERMAL_STT6_IMAGER_COUNT;
+        case HardwareRevision::STT8:
+            return wire::THERMAL_STT8_IMAGER_COUNT;
+        default:
+            return 0;
+    }
 }
 
 std::chrono::microseconds get_closest_exposure(uint32_t exposure_us, uint32_t min, double step)
@@ -730,8 +747,7 @@ MultiSense::MultiSense(const std::string& node_name,
     info_ = channel_->get_info();
 
     has_aux_camera_ = info_.device.has_aux_camera();
-    const bool is_t6 = info_.device.hardware_revision ==
-        lms::MultiSenseInfo::DeviceInfo::HardwareRevision::STT6;
+    const auto imager_count = thermal_imager_count(info_.device.hardware_revision);
 
     //
     // Topics published for all device types
@@ -748,9 +764,9 @@ MultiSense::MultiSense(const std::string& node_name,
     const auto qos = use_sensor_qos ? sensor_data_qos : default_qos;
     const auto config = channel_->get_config();
 
-    if (is_t6)
+    if (imager_count > 0)
     {
-        initialize_thermal_publisher(tf_prefix, qos, use_image_transport);
+        initialize_thermal_publisher(imager_count, tf_prefix, qos, use_image_transport);
     }
     else
     {
@@ -759,7 +775,7 @@ MultiSense::MultiSense(const std::string& node_name,
 
     initialize_imu_publisher(qos);
     publish_info(info_);
-    start_processing_threads(!is_t6);
+    start_processing_threads(imager_count == 0);
 
     //
     // Setup parameters
@@ -998,14 +1014,15 @@ void MultiSense::initialize_stereo_publishers(const multisense::MultiSenseConfig
     }
 }
 
-void MultiSense::initialize_thermal_publisher(const std::string &tf_prefix,
+void MultiSense::initialize_thermal_publisher(size_t imager_count,
+                                              const std::string &tf_prefix,
                                               const rclcpp::QoS &qos,
                                               bool use_image_transport)
 {
     try
     {
         thermal_publisher_ = ThermalPublisher::create(
-            this, *channel_, tf_prefix, qos, use_image_transport,
+            this, *channel_, imager_count, tf_prefix, qos, use_image_transport,
             [this]()
             {
                 return create_publisher_options();
@@ -1021,7 +1038,7 @@ void MultiSense::initialize_thermal_publisher(const std::string &tf_prefix,
     }
     catch (const std::exception &error)
     {
-        RCLCPP_ERROR(get_logger(), "Unable to initialize STT6 thermal publishing: %s", error.what());
+        RCLCPP_ERROR(get_logger(), "Unable to initialize thermal publishing: %s", error.what());
         thermal_publisher_.reset();
     }
 }

@@ -11,8 +11,8 @@
 
 #pragma once
 
-#include <array>
 #include <condition_variable>
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -35,11 +35,7 @@ namespace multisense_ros
 {
 
 ///
-/// @brief Publishes the images produced by the STT6 thermal secondary application.
-///
-/// This class deliberately owns all thermal-specific parameters, initialization,
-/// decoding, and ROS publishers so the stereo driver does not need to model six
-/// additional cameras directly.
+/// @brief Configures the thermal application and publishes its enabled imagers.
 ///
 class ThermalPublisher : public std::enable_shared_from_this<ThermalPublisher>
 {
@@ -52,6 +48,7 @@ public:
     static std::shared_ptr<ThermalPublisher> create(
         rclcpp::Node *node,
         multisense::Channel &channel,
+        size_t imager_count,
         const std::string &tf_prefix,
         const rclcpp::QoS &qos,
         bool use_image_transport,
@@ -67,8 +64,6 @@ public:
     ThermalPublisher &operator=(const ThermalPublisher &) = delete;
 
 private:
-    static constexpr size_t MAX_IMAGERS = 6;
-
     struct ImagerPublisher
     {
         std::shared_ptr<ImagePublisher> publisher;
@@ -78,6 +73,7 @@ private:
 
     ThermalPublisher(rclcpp::Node *node,
                      multisense::Channel &channel,
+                     size_t imager_count,
                      std::string tf_prefix,
                      rclcpp::QoS qos,
                      bool use_image_transport,
@@ -99,7 +95,7 @@ private:
     TimestampFactory timestamp_factory_;
 
     std::shared_ptr<multisense_thermal::ParamListener> parameter_listener_;
-    std::array<std::optional<ImagerPublisher>, MAX_IMAGERS> imagers_{};
+    std::vector<std::optional<ImagerPublisher>> imagers_;
 
     std::mutex frame_mutex_;
     std::condition_variable frame_condition_;

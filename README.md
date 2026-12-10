@@ -50,6 +50,12 @@ colcon build --cmake-args -DBUILD_SIMD=ON
 ros2 launch multisense_ros multisense_launch.py
 ```
 
+For a T8 thermal box, select `sensor:=T8`. Use `sensor:=T6` for a T6. Both selections skip the bundled stereo robot description. The driver identifies the hardware from the connected device.
+
+```bash
+ros2 launch multisense_ros multisense_launch.py sensor:=T8
+```
+
 For the full set of launch arguments use
 
 ```bash
@@ -116,10 +122,9 @@ The auxiliary camera (typically a high-resolution RGB sensor) is available on sp
 
 - `imu_data` (`sensor_msgs/msg/Imu`): High-rate inertial measurement data containing 3-axis linear acceleration and 3-axis angular velocity from the sensor's internal IMU.
 
-### Thermal Cameras (`/multisense/thermal`) - T6/STT6 Only
+### Thermal Cameras (`/multisense/thermal`) - T6 and T8
 
-The T6 thermal application supports as many as six imagers. The driver creates a namespace only for each imager reported as enabled by the device, using its LibMultiSense ID from `0` through `5`.
-On T6 hardware, the driver does not create the left, right, auxiliary, disparity, depth, point-cloud, histogram, or other stereo image publishers and processing threads.
+T6 (STT6) supports imager IDs `0` through `5`. T8 (STT8) supports IDs `0` through `7`. The driver creates topics for each enabled imager using its LibMultiSense ID. Thermal devices use the common `info`, `raw_config`, and `status` topics alongside their thermal image topics.
 
 - `imager_<id>/image` (`sensor_msgs/msg/Image`): Rectified or raw monochrome thermal pixels. The encoding is `mono8` or `mono16` according to `thermal.bits_per_pixel`.
 - `imager_<id>/image/camera_info` (`sensor_msgs/msg/CameraInfo`): Calibration for the corresponding thermal imager.
@@ -268,9 +273,9 @@ The `params_file` argument to the launch file loads the configured parameters an
 ros2 launch multisense_ros multisense_launch.py params_file:=<path-to-yaml-file>
 ```
 
-### T6 Thermal Startup Parameters
+### Thermal Startup Parameters
 
-Thermal parameters are declared only when the connected device reports T6/STT6 hardware. They therefore do not appear in `rqt_reconfigure` or `ros2 param list` for other MultiSense models. They are read-only after startup because changing thermal bit depth can restart the device pipeline.
+The driver declares thermal parameters when the connected device reports STT6 or STT8 hardware. They are read-only after startup because changing thermal bit depth can restart the device pipeline.
 
 - `thermal.rectified` (default `true`): Select rectified rather than raw thermal images.
 - `thermal.bits_per_pixel` (default `16`): Select `8`-bit normalized pixels or `16`-bit raw pixels.
@@ -309,7 +314,7 @@ multisense:
       thermal.post_processing.bcnr: true
 ```
 
-These values are applied whenever the driver starts with a T6. If thermal activation or configuration fails, the driver reports an error and continues without thermal topics.
+These values are applied when the driver starts with a T6 or T8. If thermal activation or configuration fails, the driver reports an error and continues without thermal topics.
 
 ## Time Synchronization
 

@@ -213,7 +213,8 @@ private:
     //
     // Hardware-specific publisher and processing setup
 
-    void initialize_thermal_publisher(const std::string &tf_prefix,
+    void initialize_thermal_publisher(size_t imager_count,
+                                      const std::string &tf_prefix,
                                       const rclcpp::QoS &qos,
                                       bool use_image_transport);
     void initialize_stereo_publishers(const multisense::MultiSenseConfig &config,
@@ -334,7 +335,7 @@ private:
 
     std::unique_ptr<multisense::Channel> channel_ = nullptr;
 
-    // Present only on STT6 hardware. ThermalPublisher owns all thermal-specific
+    // Present only on STT6 and STT8. ThermalPublisher owns all thermal-specific
     // parameters, publishers, callbacks, and processing state.
     std::shared_ptr<ThermalPublisher> thermal_publisher_ = nullptr;
 
