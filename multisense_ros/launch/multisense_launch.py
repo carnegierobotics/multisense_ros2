@@ -17,6 +17,7 @@ def multisense_setup(context, *args, **kwargs):
     # Resolve LaunchConfiguration values that we need as Python strings
     ip = LaunchConfiguration('ip_address').perform(context)
     namespace = LaunchConfiguration('namespace').perform(context)
+    sensor = LaunchConfiguration('sensor').perform(context)
 
     # Keep these as substitutions; ParameterValue will coerce them
     mtu = LaunchConfiguration('mtu')
@@ -55,13 +56,39 @@ def multisense_setup(context, *args, **kwargs):
     # Apply YAML first, then inline params (inline can override YAML on key conflicts)
     node_args['parameters'] = ([params_file, params] if params_file else [params])
 
-    return [Node(**node_args)]
+    nodes = []
+    if sensor.upper() not in ('T6', 'STT6', 'T8', 'STT8'):
+        nodes.append(Node(
+            package='robot_state_publisher',
+            executable='robot_state_publisher',
+            namespace=namespace,
+            condition=IfCondition(LaunchConfiguration('launch_robot_state_publisher')),
+            parameters=[{
+                'robot_description': Command([
+                    PathJoinSubstitution([FindPackagePrefix('xacro'), 'bin', 'xacro']),
+                    ' ',
+                    PathJoinSubstitution([
+                        get_package_share_directory('multisense_ros'),
+                        'urdf',
+                        sensor,
+                        'standalone.urdf.xacro'
+                    ]),
+                    ' ',
+                    'name:=', namespace,
+                ])
+            }]
+        ))
+
+    nodes.append(Node(**node_args))
+    return nodes
+
 
 def generate_launch_description():
     sensor = DeclareLaunchArgument(
         name='sensor',
         default_value='S21',
-        description='Type of multisense: S21, SL, S7, S7S, S27, S30, KS21, KS21i'
+        description='MultiSense model for the robot description. '
+                    'S21, SL, S7, S7S, S27, S30, KS21, KS21i, T6 (STT6), T8 (STT8)'
     )
 
     namespace = DeclareLaunchArgument(
@@ -85,7 +112,7 @@ def generate_launch_description():
     launch_robot_state_publisher = DeclareLaunchArgument(
         name='launch_robot_state_publisher',
         default_value='true',  # use lowercase for launch boolean parsing
-        description='Launch the robot_state_publisher'
+        description='Launch the robot_state_publisher for stereo models'
     )
 
     reconnect = DeclareLaunchArgument(
@@ -113,27 +140,6 @@ def generate_launch_description():
         description='Optional path to a YAML parameter file'
     )
 
-    robot_state_publisher = Node(
-        package='robot_state_publisher',
-        executable='robot_state_publisher',
-        namespace=[LaunchConfiguration('namespace')],
-        condition=IfCondition(LaunchConfiguration('launch_robot_state_publisher')),
-        parameters=[{
-            'robot_description': Command([
-                PathJoinSubstitution([FindPackagePrefix('xacro'), 'bin', 'xacro']),  # no trailing space
-                ' ',
-                PathJoinSubstitution([
-                    get_package_share_directory('multisense_ros'),
-                    'urdf',
-                    LaunchConfiguration('sensor'),
-                    'standalone.urdf.xacro'
-                ]),
-                ' ',
-                'name:=', LaunchConfiguration('namespace'),
-            ])
-        }]
-    )
-
     return LaunchDescription([
         sensor,
         namespace,
@@ -144,6 +150,5 @@ def generate_launch_description():
         reconnect_timeout_s,
         publish_static_tf,
         params_file_arg,
-        robot_state_publisher,
         OpaqueFunction(function=multisense_setup),
     ])

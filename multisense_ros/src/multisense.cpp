@@ -46,6 +46,7 @@
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 
 #include <multisense_ros/multisense.h>
+#include <multisense_ros/thermal_imagers.h>
 #include <multisense_ros/thermal_publisher.h>
 
 #include <MultiSense/MultiSenseSerialization.hh>
@@ -730,8 +731,7 @@ MultiSense::MultiSense(const std::string& node_name,
     info_ = channel_->get_info();
 
     has_aux_camera_ = info_.device.has_aux_camera();
-    const bool is_t6 = info_.device.hardware_revision ==
-        lms::MultiSenseInfo::DeviceInfo::HardwareRevision::STT6;
+    const bool is_thermal = thermal_imager_count(info_.device.hardware_revision) > 0;
 
     //
     // Topics published for all device types
@@ -748,7 +748,7 @@ MultiSense::MultiSense(const std::string& node_name,
     const auto qos = use_sensor_qos ? sensor_data_qos : default_qos;
     const auto config = channel_->get_config();
 
-    if (is_t6)
+    if (is_thermal)
     {
         initialize_thermal_publisher(tf_prefix, qos, use_image_transport);
     }
@@ -759,7 +759,7 @@ MultiSense::MultiSense(const std::string& node_name,
 
     initialize_imu_publisher(qos);
     publish_info(info_);
-    start_processing_threads(!is_t6);
+    start_processing_threads(!is_thermal);
 
     //
     // Setup parameters
@@ -1005,7 +1005,7 @@ void MultiSense::initialize_thermal_publisher(const std::string &tf_prefix,
     try
     {
         thermal_publisher_ = ThermalPublisher::create(
-            this, *channel_, tf_prefix, qos, use_image_transport,
+            this, *channel_, info_.device.hardware_revision, tf_prefix, qos, use_image_transport,
             [this]()
             {
                 return create_publisher_options();
@@ -1021,7 +1021,7 @@ void MultiSense::initialize_thermal_publisher(const std::string &tf_prefix,
     }
     catch (const std::exception &error)
     {
-        RCLCPP_ERROR(get_logger(), "Unable to initialize STT6 thermal publishing: %s", error.what());
+        RCLCPP_ERROR(get_logger(), "Unable to initialize thermal publishing: %s", error.what());
         thermal_publisher_.reset();
     }
 }

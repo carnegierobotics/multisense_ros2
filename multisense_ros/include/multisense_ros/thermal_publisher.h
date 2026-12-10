@@ -11,7 +11,6 @@
 
 #pragma once
 
-#include <array>
 #include <condition_variable>
 #include <functional>
 #include <memory>
@@ -35,16 +34,13 @@ namespace multisense_ros
 {
 
 ///
-/// @brief Publishes the images produced by the STT6 thermal secondary application.
-///
-/// This class deliberately owns all thermal-specific parameters, initialization,
-/// decoding, and ROS publishers so the stereo driver does not need to model six
-/// additional cameras directly.
+/// @brief Configures the thermal application and publishes its enabled imagers.
 ///
 class ThermalPublisher : public std::enable_shared_from_this<ThermalPublisher>
 {
 public:
     using FrameGroup = multisense::secondary_application::thermal::FrameGroup;
+    using HardwareRevision = multisense::MultiSenseInfo::DeviceInfo::HardwareRevision;
     using PublisherOptionsFactory = std::function<rclcpp::PublisherOptions()>;
     using PublisherRegistrar = std::function<void(const std::shared_ptr<ImagePublisher> &)>;
     using TimestampFactory = std::function<std::optional<rclcpp::Time>(const FrameGroup &)>;
@@ -52,6 +48,7 @@ public:
     static std::shared_ptr<ThermalPublisher> create(
         rclcpp::Node *node,
         multisense::Channel &channel,
+        HardwareRevision hardware_revision,
         const std::string &tf_prefix,
         const rclcpp::QoS &qos,
         bool use_image_transport,
@@ -67,8 +64,6 @@ public:
     ThermalPublisher &operator=(const ThermalPublisher &) = delete;
 
 private:
-    static constexpr size_t MAX_IMAGERS = 6;
-
     struct ImagerPublisher
     {
         std::shared_ptr<ImagePublisher> publisher;
@@ -78,6 +73,7 @@ private:
 
     ThermalPublisher(rclcpp::Node *node,
                      multisense::Channel &channel,
+                     HardwareRevision hardware_revision,
                      std::string tf_prefix,
                      rclcpp::QoS qos,
                      bool use_image_transport,
@@ -91,6 +87,7 @@ private:
 
     rclcpp::Node *node_;
     multisense::Channel &channel_;
+    HardwareRevision hardware_revision_;
     std::string tf_prefix_;
     rclcpp::QoS qos_;
     bool use_image_transport_;
@@ -99,7 +96,7 @@ private:
     TimestampFactory timestamp_factory_;
 
     std::shared_ptr<multisense_thermal::ParamListener> parameter_listener_;
-    std::array<std::optional<ImagerPublisher>, MAX_IMAGERS> imagers_{};
+    std::vector<std::optional<ImagerPublisher>> imagers_;
 
     std::mutex frame_mutex_;
     std::condition_variable frame_condition_;
