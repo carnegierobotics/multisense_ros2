@@ -9,54 +9,18 @@
  * All rights reserved.
  **/
 
-#include <array>
+#include <vector>
 
+#include <MultiSense/MultiSenseSecondaryApplication.hh>
 #include <gtest/gtest.h>
 
 #include "multisense_ros/publisher_streams.h"
-#include "multisense_ros/thermal_imagers.h"
 
 namespace multisense_ros {
 
 namespace { // anonymous
 
 using ds = multisense::DataSource;
-using HardwareRevision = multisense::MultiSenseInfo::DeviceInfo::HardwareRevision;
-
-TEST(ThermalImagers, T8UsesOneBankPerImager)
-{
-    constexpr auto hardware = HardwareRevision::STT8;
-    constexpr uint32_t device_mask = 0x00220000u;
-    std::vector<size_t> enabled;
-    for (size_t id = 0; id < thermal_imager_count(hardware); ++id)
-    {
-        if (thermal_imager_enabled(hardware, device_mask, id))
-        {
-            enabled.push_back(id);
-        }
-    }
-
-    EXPECT_EQ(enabled, (std::vector<size_t>{4, 5}));
-    EXPECT_TRUE(thermal_imager_enabled(hardware, 0x20000000u, 7));
-    EXPECT_FALSE(thermal_imager_enabled(hardware, 0xffffffffu, 8));
-}
-
-TEST(ThermalImagers, T6UsesTwoImagersPerBank)
-{
-    constexpr auto hardware = HardwareRevision::STT6;
-    constexpr uint32_t device_mask = 0x0212u;
-    std::vector<size_t> enabled;
-    for (size_t id = 0; id < thermal_imager_count(hardware); ++id)
-    {
-        if (thermal_imager_enabled(hardware, device_mask, id))
-        {
-            enabled.push_back(id);
-        }
-    }
-
-    EXPECT_EQ(enabled, (std::vector<size_t>{1, 2, 5}));
-    EXPECT_FALSE(thermal_imager_enabled(hardware, 0xffffffffu, 6));
-}
 
 TEST(PublisherStreams, NoDemandRequiresNoStreams)
 {
@@ -121,7 +85,9 @@ TEST(PublisherStreams, LastSubscriberStopsOnlyTheUnusedSource)
 
 TEST(PublisherStreams, ThermalRemainsActiveWhileAnyImagerHasSubscribers)
 {
-    std::array<size_t, thermal_imager_count(HardwareRevision::STT8)> subscribers{};
+    using HardwareRevision = multisense::MultiSenseInfo::DeviceInfo::HardwareRevision;
+    const auto imager_count = multisense::secondary_application::thermal::imager_count(HardwareRevision::STT8);
+    std::vector<size_t> subscribers(imager_count);
     std::vector<PublisherStreams> publishers;
     for (size_t id = 0; id < subscribers.size(); ++id)
     {
