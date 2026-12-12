@@ -124,7 +124,7 @@ The auxiliary camera (typically a high-resolution RGB sensor) is available on sp
 
 ### Thermal Cameras (`/multisense/thermal`) - T6 and T8
 
-T6 (STT6) supports imager IDs `0` through `5`. T8 (STT8) supports IDs `0` through `7`. The driver creates topics for each enabled imager using its LibMultiSense ID. Thermal devices use the common `info`, `raw_config`, and `status` topics alongside their thermal image topics.
+T6 (STT6) supports imager IDs `0` through `5`. T8 (STT8) supports IDs `0` through `7`. At startup, the driver creates topics for each enabled imager using its LibMultiSense ID. On T8, an imager is enabled for publishing when its slot reports state `2` (operational). Thermal devices use the common `info`, `raw_config`, and `status` topics alongside their thermal image topics.
 
 - `imager_<id>/image` (`sensor_msgs/msg/Image`): Rectified or raw monochrome thermal pixels. The encoding is `mono8` or `mono16` according to `thermal.bits_per_pixel`.
 - `imager_<id>/image/camera_info` (`sensor_msgs/msg/CameraInfo`): Calibration for the corresponding thermal imager.
