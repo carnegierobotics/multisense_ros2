@@ -12,7 +12,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     concurrency:
       group: ${{ github.ref_name }}-${{ matrix.ros_distro }}-build
       cancel-in-progress: ${{ github.ref_name != 'master' }}
