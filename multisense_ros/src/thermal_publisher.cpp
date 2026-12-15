@@ -19,7 +19,6 @@
 
 #include <MultiSense/MultiSenseUtilities.hh>
 
-#include "multisense_ros/thermal_imagers.h"
 #include "multisense_ros/thermal_publisher.h"
 
 namespace multisense_ros
@@ -200,7 +199,7 @@ ThermalPublisher::ThermalPublisher(rclcpp::Node *node,
       publisher_options_factory_(std::move(publisher_options_factory)),
       publisher_registrar_(std::move(publisher_registrar)),
       timestamp_factory_(std::move(timestamp_factory)),
-      imagers_(thermal_imager_count(hardware_revision))
+      imagers_(thermal::imager_count(hardware_revision))
 {
     if (!node_ || !publisher_options_factory_ || !publisher_registrar_ || !timestamp_factory_)
     {
@@ -275,7 +274,8 @@ void ThermalPublisher::initialize()
 
         for (size_t id = 0; id < imagers_.size(); ++id)
         {
-            if (thermal_imager_enabled(hardware_revision_, config.imager_enable_mask, id))
+            if (thermal::imager_state(hardware_revision_, config.imager_enable_mask, id) ==
+                thermal::ImagerState::OPERATIONAL)
             {
                 calibrations[id] = thermal::get_calibration(channel_, static_cast<uint8_t>(id));
             }
@@ -284,7 +284,8 @@ void ThermalPublisher::initialize()
 
     for (size_t id = 0; id < imagers_.size(); ++id)
     {
-        if (!thermal_imager_enabled(hardware_revision_, config.imager_enable_mask, id))
+        if (thermal::imager_state(hardware_revision_, config.imager_enable_mask, id) !=
+            thermal::ImagerState::OPERATIONAL)
         {
             continue;
         }

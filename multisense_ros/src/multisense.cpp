@@ -46,9 +46,9 @@
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 
 #include <multisense_ros/multisense.h>
-#include <multisense_ros/thermal_imagers.h>
 #include <multisense_ros/thermal_publisher.h>
 
+#include <MultiSense/MultiSenseSecondaryApplication.hh>
 #include <MultiSense/MultiSenseSerialization.hh>
 #include <MultiSense/MultiSenseUtilities.hh>
 
@@ -731,7 +731,7 @@ MultiSense::MultiSense(const std::string& node_name,
     info_ = channel_->get_info();
 
     has_aux_camera_ = info_.device.has_aux_camera();
-    const bool is_thermal = thermal_imager_count(info_.device.hardware_revision) > 0;
+    const bool is_thermal = lms::secondary_application::thermal::imager_count(info_.device.hardware_revision) > 0;
 
     //
     // Topics published for all device types
