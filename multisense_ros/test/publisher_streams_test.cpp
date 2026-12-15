@@ -9,8 +9,9 @@
  * All rights reserved.
  **/
 
-#include <array>
+#include <vector>
 
+#include <MultiSense/MultiSenseSecondaryApplication.hh>
 #include <gtest/gtest.h>
 
 #include "multisense_ros/publisher_streams.h"
@@ -84,7 +85,9 @@ TEST(PublisherStreams, LastSubscriberStopsOnlyTheUnusedSource)
 
 TEST(PublisherStreams, ThermalRemainsActiveWhileAnyImagerHasSubscribers)
 {
-    std::array<size_t, 6> subscribers{};
+    using HardwareRevision = multisense::MultiSenseInfo::DeviceInfo::HardwareRevision;
+    const auto imager_count = multisense::secondary_application::thermal::imager_count(HardwareRevision::STT8);
+    std::vector<size_t> subscribers(imager_count);
     std::vector<PublisherStreams> publishers;
     for (size_t id = 0; id < subscribers.size(); ++id)
     {
@@ -92,14 +95,14 @@ TEST(PublisherStreams, ThermalRemainsActiveWhileAnyImagerHasSubscribers)
     }
 
     subscribers[0] = 1;
-    subscribers[5] = 3;
+    subscribers.back() = 3;
     const auto applied = required_streams(publishers);
     EXPECT_EQ(applied, (StreamSet{ds::THERMAL}));
 
     subscribers[0] = 0;
     EXPECT_EQ(required_streams(publishers), applied);
 
-    subscribers[5] = 0;
+    subscribers.back() = 0;
     EXPECT_EQ(stream_difference(applied, required_streams(publishers)), (std::vector<ds>{ds::THERMAL}));
 }
 

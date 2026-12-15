@@ -4,12 +4,12 @@ multisense_thermal:
       type: bool
       default_value: true
       read_only: true
-      description: "Publish rectified thermal images. Applied once when an STT6 driver starts."
+      description: "Publish rectified thermal images. Applied when the driver starts."
     bits_per_pixel:
       type: int
       default_value: 16
       read_only: true
-      description: "Thermal image depth. Applied once when an STT6 driver starts."
+      description: "Thermal image depth. Applied when the driver starts."
       validation:
         one_of<>: [[8, 16]]
     post_processing:
