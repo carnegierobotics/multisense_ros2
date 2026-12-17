@@ -1016,7 +1016,7 @@ void MultiSense::initialize_thermal_publisher(const std::string &tf_prefix,
             },
             [this](const lms::secondary_application::thermal::FrameGroup &frame)
             {
-                return thermal_timestamp(frame.camera_timestamp, frame.ptp_locked);
+                return thermal_timestamp(frame.camera_timestamp);
             });
     }
     catch (const std::exception &error)
@@ -1088,8 +1088,7 @@ std::optional<std::chrono::nanoseconds> MultiSense::time_since_last_response() c
         std::nullopt;
 }
 
-std::optional<rclcpp::Time> MultiSense::thermal_timestamp(const lms::TimeT camera_timestamp,
-                                                          const bool ptp_locked) const
+std::optional<rclcpp::Time> MultiSense::thermal_timestamp(const lms::TimeT camera_timestamp) const
 {
     const auto raw_time = camera_timestamp.time_since_epoch();
     switch (timestamp_source_.load())
@@ -1110,7 +1109,7 @@ std::optional<rclcpp::Time> MultiSense::thermal_timestamp(const lms::TimeT camer
         }
         case TimestampSource::PTP:
         {
-            if (!ptp_locked || raw_time < 0s)
+            if (raw_time < 0s)
             {
                 return std::nullopt;
             }

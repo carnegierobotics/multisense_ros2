@@ -298,8 +298,7 @@ private:
 
     void imu_publisher();
 
-    std::optional<rclcpp::Time> thermal_timestamp(multisense::TimeT camera_timestamp,
-                                                  bool ptp_locked) const;
+    std::optional<rclcpp::Time> thermal_timestamp(multisense::TimeT camera_timestamp) const;
 
     //
     // Helper function to setup the nodes configuration parameters. This setups parameters which were were unable
